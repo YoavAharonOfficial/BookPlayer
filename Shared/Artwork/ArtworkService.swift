@@ -13,7 +13,7 @@ import UIKit
 
 public class ArtworkService {
   static public var cache: ImageCache = {
-    let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Constants.ApplicationGroupIdentifier)!
+    let url = Constants.sharedContainerURL
 
     let cache = try! ImageCache(name: "BookPlayer", cacheDirectoryURL: url)
     cache.diskStorage.config.expiration = .never

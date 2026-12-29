@@ -18,9 +18,7 @@ public final class DataMigrationManager: BPLogger {
 
   public init() {
     self.currentModel = .model(named: self.modelName)
-    let storeURL = FileManager.default.containerURL(
-      forSecurityApplicationGroupIdentifier: Constants.ApplicationGroupIdentifier
-    )!
+    let storeURL = Constants.sharedContainerURL
     .appendingPathComponent("\(self.modelName).sqlite")
     self.storeURL = storeURL
     self.storeModel =

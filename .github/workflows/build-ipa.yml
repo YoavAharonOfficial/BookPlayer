@@ -1,0 +1,72 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [ sideload-5.22.2 ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | head -1)"
+          xcodebuild -version
+
+      - name: Write build settings
+        run: |
+          for c in Debug Release; do
+          cat > "BuildConfiguration/$c.xcconfig" <<'XC'
+          DEVELOPMENT_TEAM =
+          BP_ENTITLEMENTS = BookPlayer-NoCarPlay
+          BP_BUNDLE_IDENTIFIER = com.sideload.bookplayer
+          BP_SENTRY_DSN = disabled.invalid
+          BP_REVENUECAT_KEY = disabled
+          BP_API_SCHEME = https
+          BP_API_DOMAIN = disabled.invalid
+          BP_API_PORT =
+          XC
+          done
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project BookPlayer.xcodeproj \
+            -scheme BookPlayer \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD|\*\*" || { tail -80 build.log; exit 1; }
+
+      - name: Package and check IPA
+        run: |
+          set -eux
+          APP=build/Build/Products/Release-iphoneos/BookPlayer.app
+          test ! -e "$APP/PlugIns" && test ! -e "$APP/Watch"
+          test "$(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")" = 5.22.2
+          test "$(plutil -extract MinimumOSVersion raw "$APP/Info.plist")" = 18.0
+          lipo -archs "$APP/BookPlayer" | grep -w arm64
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry BookPlayer-5.22.2-unsigned.ipa Payload
+          shasum -a 256 *.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BookPlayer-5.22.2-unsigned
+          path: BookPlayer-5.22.2-unsigned.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log

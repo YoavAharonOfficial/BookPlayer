@@ -129,16 +129,7 @@ public class DatabaseBackupService: BPLogger {
 
   /// Returns the URL of the source CoreData database file
   private func getSourceDatabaseURL() -> URL? {
-    guard
-      let containerURL = fileManager.containerURL(
-        forSecurityApplicationGroupIdentifier: Constants.ApplicationGroupIdentifier
-      )
-    else {
-      Self.logger.error("Failed to get App Group container URL")
-      return nil
-    }
-
-    return containerURL.appendingPathComponent("BookPlayer.sqlite")
+    return Constants.sharedContainerURL.appendingPathComponent("BookPlayer.sqlite")
   }
 
   /// Creates a timestamped backup URL in the ApplicationSupport/DatabaseBackups folder

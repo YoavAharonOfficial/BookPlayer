@@ -150,6 +150,22 @@ public enum Constants {
   public static let UserActivityPlayback = Bundle.main.bundleIdentifier! + ".activity.playback"
   public static let ApplicationGroupIdentifier = "group.\(Bundle.main.configurationString(for: .bundleIdentifier)).files"
 
+  /// Sideloading tools rename the app group, so the group container can be unavailable.
+  /// Fall back to the app's own Application Support folder instead of crashing.
+  public static let sharedContainerURL: URL = {
+    if let url = FileManager.default.containerURL(
+      forSecurityApplicationGroupIdentifier: ApplicationGroupIdentifier
+    ) {
+      return url
+    }
+
+    let url = FileManager.default
+      .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("SharedContainer", isDirectory: true)
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+  }()
+
   public enum Widgets: String {
     case sharedNowPlayingWidget = "com.bookplayer.shared.widget"
     case sharedIconWidget = "com.bookplayer.shared.icon.widget"

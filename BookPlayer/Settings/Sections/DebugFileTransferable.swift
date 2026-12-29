@@ -176,9 +176,7 @@ struct DebugFileTransferable: Transferable {
     let dbBackupURL = DataManager.getDatabaseBackupFolderURL()
     let syncTasksSwiftDataURL = DataManager.getSyncTasksSwiftDataURL()
 
-    let containerURL = fm.containerURL(
-      forSecurityApplicationGroupIdentifier: Constants.ApplicationGroupIdentifier
-    )
+    let containerURL = Optional(Constants.sharedContainerURL)
     let coreDataURL = containerURL?.appendingPathComponent("BookPlayer.sqlite")
 
     let documentsURL = DataManager.getDocumentsFolderURL()
