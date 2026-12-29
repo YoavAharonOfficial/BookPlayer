@@ -10,14 +10,18 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ macos-26, macos-26-intel, macos-15 ]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | head -1)"
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
 
       - name: Write build settings
@@ -61,12 +65,12 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BookPlayer-5.22.2-unsigned
+          name: BookPlayer-5.22.2-unsigned-${{ matrix.os }}
           path: BookPlayer-5.22.2-unsigned.ipa
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
+          name: build-log-${{ matrix.os }}
           path: build.log
